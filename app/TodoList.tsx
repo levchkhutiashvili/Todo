@@ -7,6 +7,7 @@ type Todo = {
   id: string;
   text: string;
   done: boolean;
+  important?: boolean; // optional, so todos saved before this feature still load
 };
 
 // The name under which the todos are saved in the browser's localStorage.
@@ -45,11 +46,24 @@ export default function TodoList() {
     setTodos(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   }
 
+  // Button 1: star / unstar a todo as important.
+  function toggleImportant(id: string) {
+    setTodos(todos.map((t) => (t.id === id ? { ...t, important: !t.important } : t)));
+  }
+
   function deleteTodo(id: string) {
     setTodos(todos.filter((t) => t.id !== id));
   }
 
+  // Button 2: delete every todo that is marked done.
+  function clearCompleted() {
+    setTodos(todos.filter((t) => !t.done));
+  }
+
+  // Show important todos first; otherwise keep the order they were added in.
+  const sorted = [...todos].sort((a, b) => Number(!!b.important) - Number(!!a.important));
   const remaining = todos.filter((t) => !t.done).length;
+  const doneCount = todos.length - remaining;
 
   return (
     <div className="w-full">
@@ -59,38 +73,49 @@ export default function TodoList() {
           onChange={(e) => setText(e.target.value)}
           placeholder="What needs to be done?"
           aria-label="New todo"
-          className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          className="flex-1 rounded-lg border border-purple-200 bg-white px-3 py-2 text-purple-950 outline-none placeholder:text-purple-300 focus:border-pink-400 focus:ring-2 focus:ring-pink-200"
         />
         <button
           type="submit"
-          className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+          className="rounded-lg bg-gradient-to-r from-purple-600 to-pink-500 px-4 py-2 font-medium text-white hover:from-purple-700 hover:to-pink-600"
         >
           Add
         </button>
       </form>
 
       {todos.length === 0 ? (
-        <p className="mt-6 text-center text-zinc-500">No todos yet. Add one above!</p>
+        <p className="mt-6 text-center text-purple-400">No todos yet. Add one above!</p>
       ) : (
-        <ul className="mt-6 divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {todos.map((todo) => (
-            <li key={todo.id} className="flex items-center gap-3 px-3 py-2">
+        <ul className="mt-6 divide-y divide-purple-100 overflow-hidden rounded-lg border border-purple-100 bg-white">
+          {sorted.map((todo) => (
+            <li
+              key={todo.id}
+              className={`flex items-center gap-3 px-3 py-2 ${todo.important ? "bg-pink-50" : ""}`}
+            >
               <input
                 type="checkbox"
                 checked={todo.done}
                 onChange={() => toggleTodo(todo.id)}
                 aria-label={`Mark "${todo.text}" as ${todo.done ? "not done" : "done"}`}
-                className="h-4 w-4 accent-blue-600"
+                className="h-4 w-4 accent-purple-600"
               />
               <span
-                className={`flex-1 ${todo.done ? "text-zinc-400 line-through" : "text-zinc-900 dark:text-zinc-100"}`}
+                className={`flex-1 ${todo.done ? "text-purple-300 line-through" : "text-purple-950"} ${todo.important ? "font-semibold" : ""}`}
               >
                 {todo.text}
               </span>
               <button
+                onClick={() => toggleImportant(todo.id)}
+                aria-label={`${todo.important ? "Unmark" : "Mark"} "${todo.text}" as important`}
+                title={todo.important ? "Unmark important" : "Mark important"}
+                className={`rounded px-1.5 text-lg hover:bg-pink-100 ${todo.important ? "" : "opacity-30 grayscale hover:opacity-70"}`}
+              >
+                ⭐
+              </button>
+              <button
                 onClick={() => deleteTodo(todo.id)}
                 aria-label={`Delete "${todo.text}"`}
-                className="rounded px-2 py-1 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                className="rounded px-2 py-1 text-sm text-pink-600 hover:bg-pink-100"
               >
                 Delete
               </button>
@@ -100,9 +125,18 @@ export default function TodoList() {
       )}
 
       {todos.length > 0 && (
-        <p className="mt-3 text-sm text-zinc-500">
-          {remaining} of {todos.length} left to do
-        </p>
+        <div className="mt-3 flex items-center justify-between">
+          <p className="text-sm text-purple-500">
+            {remaining} of {todos.length} left to do
+          </p>
+          <button
+            onClick={clearCompleted}
+            disabled={doneCount === 0}
+            className="rounded-lg border border-pink-300 px-3 py-1 text-sm text-pink-600 hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Clear completed
+          </button>
+        </div>
       )}
     </div>
   );
